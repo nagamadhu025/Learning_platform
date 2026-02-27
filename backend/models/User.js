@@ -25,6 +25,25 @@ const userSchema = mongoose.Schema(
             type: Boolean,
             default: false,
         },
+        avatar: {
+            type: String, // URL to avatar image
+            default: '',
+        },
+        phone: {
+            type: String,
+        },
+        targetExam: {
+            type: String,
+            enum: ['NEET', 'JEE', 'None'],
+            default: 'None',
+        },
+        class: {
+            type: String,
+        },
+        language: {
+            type: String,
+            default: 'English',
+        },
         // For Parent Dashboard
         parentEmail: {
             type: String,

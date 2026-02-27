@@ -3,7 +3,8 @@ import { useParams, Link } from 'react-router-dom';
 import ReactPlayer from 'react-player';
 import axiosInstance from '../../api/axiosInstance';
 import toast from 'react-hot-toast';
-import { PlayCircle, FileText, CheckCircle, ChevronDown, ChevronRight, BookmarkPlus, ArrowLeft } from 'lucide-react';
+import { PlayCircle, FileText, CheckCircle, ChevronDown, ChevronRight, BookmarkPlus, ArrowLeft, MessageSquare } from 'lucide-react';
+import FullChatPanel from '../../components/student/chat/FullChatPanel';
 
 const StudentCourseDetail = () => {
     const { id } = useParams();
@@ -12,6 +13,7 @@ const StudentCourseDetail = () => {
     const [expandedChapters, setExpandedChapters] = useState({});
     const [bookmarks, setBookmarks] = useState([]);
     const [bookmarkText, setBookmarkText] = useState('');
+    const [sidebarTab, setSidebarTab] = useState('syllabus'); // syllabus, bookmarks, chat
     const playerRef = useRef(null);
 
     useEffect(() => {
@@ -134,60 +136,88 @@ const StudentCourseDetail = () => {
             </div>
 
             {/* Sidebar Area */}
-            <div className="w-full lg:w-80 flex flex-col gap-6 h-full">
-                {/* Course Syllabus */}
-                <div className="glass-card flex-1 overflow-hidden flex flex-col">
-                    <div className="p-4 border-b border-white/10 font-bold text-lg">Course Structure</div>
-                    <div className="flex-1 overflow-y-auto p-4 space-y-4">
-                        {course.chapters.map(chapter => (
-                            <div key={chapter._id} className="border border-white/5 rounded-lg overflow-hidden">
-                                <div
-                                    className="bg-surfaceAlt p-3 flex justify-between items-center cursor-pointer hover:bg-white/5 transition"
-                                    onClick={() => toggleChapter(chapter._id)}
-                                >
-                                    <div className="font-semibold text-sm">Ch {chapter.order}: {chapter.title}</div>
-                                    {expandedChapters[chapter._id] ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-                                </div>
-                                {expandedChapters[chapter._id] && (
-                                    <div className="divide-y divide-white/5 bg-black/20">
-                                        {chapter.lessons.map((lesson, idx) => (
-                                            <div
-                                                key={lesson._id}
-                                                onClick={() => setActiveLesson(lesson)}
-                                                className={`p-3 text-sm cursor-pointer hover:bg-primary/10 transition flex items-start gap-3 
-                          ${activeLesson?._id === lesson._id ? 'bg-primary/20 border-l-2 border-primary' : ''}`}
-                                            >
-                                                <div className="mt-0.5">
-                                                    {lesson.isCompleted ? (
-                                                        <CheckCircle size={16} className="text-success" />
-                                                    ) : lesson.type === 'VIDEO' ? (
-                                                        <PlayCircle size={16} className={activeLesson?._id === lesson._id ? 'text-primary' : 'text-textMuted'} />
-                                                    ) : (
-                                                        <FileText size={16} className={activeLesson?._id === lesson._id ? 'text-primary' : 'text-textMuted'} />
-                                                    )}
-                                                </div>
-                                                <div>
-                                                    <div className={`line-clamp-2 leading-snug ${activeLesson?._id === lesson._id ? 'text-primary font-medium' : ''}`}>
-                                                        {idx + 1}. {lesson.title}
-                                                    </div>
-                                                    <div className="text-xs text-textMuted mt-1">{lesson.duration}</div>
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-                        ))}
-                    </div>
+            <div className="w-full lg:w-[35%] flex flex-col h-full bg-[#1a1a2e] border border-white/10 rounded-lg overflow-hidden shrink-0">
+
+                {/* Tabs */}
+                <div className="flex border-b border-white/10 shrink-0">
+                    <button
+                        className={`flex-1 py-3 text-sm font-semibold transition ${sidebarTab === 'syllabus' ? 'bg-primary/20 text-primary border-b-2 border-primary' : 'text-slate-400 hover:text-white'}`}
+                        onClick={() => setSidebarTab('syllabus')}
+                    >
+                        Syllabus
+                    </button>
+                    <button
+                        className={`flex-1 py-3 text-sm font-semibold transition flex items-center justify-center gap-2 ${sidebarTab === 'chat' ? 'bg-primary/20 text-primary border-b-2 border-primary' : 'text-slate-400 hover:text-white'}`}
+                        onClick={() => setSidebarTab('chat')}
+                    >
+                        <MessageSquare size={16} /> Chat
+                    </button>
+                    <button
+                        className={`flex-1 py-3 text-sm font-semibold transition flex items-center justify-center gap-2 ${sidebarTab === 'bookmarks' ? 'bg-primary/20 text-primary border-b-2 border-primary' : 'text-slate-400 hover:text-white'}`}
+                        onClick={() => setSidebarTab('bookmarks')}
+                    >
+                        <BookmarkPlus size={16} /> Notes
+                    </button>
                 </div>
 
-                {/* Bookmarks */}
-                {bookmarks.filter(b => b.lessonId === activeLesson?._id).length > 0 && (
-                    <div className="glass-card flex-shrink-0 max-h-64 overflow-hidden flex flex-col">
-                        <div className="p-4 border-b border-white/10 font-bold text-lg flex items-center gap-2">
-                            <BookmarkPlus size={18} className="text-secondary" /> Video Notes
+                {/* Tab Content */}
+                <div className="flex-1 overflow-hidden flex flex-col relative w-full h-full">
+                    {/* Course Syllabus */}
+                    {sidebarTab === 'syllabus' && (
+                        <div className="flex-1 overflow-y-auto w-full p-4 space-y-4">
+                            {course.chapters.map(chapter => (
+                                <div key={chapter._id} className="border border-white/5 rounded-lg overflow-hidden">
+                                    <div
+                                        className="bg-surfaceAlt p-3 flex justify-between items-center cursor-pointer hover:bg-white/5 transition"
+                                        onClick={() => toggleChapter(chapter._id)}
+                                    >
+                                        <div className="font-semibold text-sm">Ch {chapter.order}: {chapter.title}</div>
+                                        {expandedChapters[chapter._id] ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                                    </div>
+                                    {expandedChapters[chapter._id] && (
+                                        <div className="divide-y divide-white/5 bg-black/20">
+                                            {chapter.lessons.map((lesson, idx) => (
+                                                <div
+                                                    key={lesson._id}
+                                                    onClick={() => setActiveLesson(lesson)}
+                                                    className={`p-3 text-sm cursor-pointer hover:bg-primary/10 transition flex items-start gap-3 
+                            ${activeLesson?._id === lesson._id ? 'bg-primary/20 border-l-2 border-primary' : ''}`}
+                                                >
+                                                    <div className="mt-0.5">
+                                                        {lesson.isCompleted ? (
+                                                            <CheckCircle size={16} className="text-success" />
+                                                        ) : lesson.type === 'VIDEO' ? (
+                                                            <PlayCircle size={16} className={activeLesson?._id === lesson._id ? 'text-primary' : 'text-textMuted'} />
+                                                        ) : (
+                                                            <FileText size={16} className={activeLesson?._id === lesson._id ? 'text-primary' : 'text-textMuted'} />
+                                                        )}
+                                                    </div>
+                                                    <div>
+                                                        <div className={`line-clamp-2 leading-snug ${activeLesson?._id === lesson._id ? 'text-primary font-medium' : ''}`}>
+                                                            {idx + 1}. {lesson.title}
+                                                        </div>
+                                                        <div className="text-xs text-textMuted mt-1">{lesson.duration}</div>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                            ))}
                         </div>
+                    )}
+
+                    {/* Chat Panel */}
+                    {sidebarTab === 'chat' && (
+                        <FullChatPanel courseId={course._id} />
+                    )}
+
+                    {/* Bookmarks */}
+                    {sidebarTab === 'bookmarks' && (
                         <div className="flex-1 overflow-y-auto p-4 space-y-3">
+                            {bookmarks.filter(b => b.lessonId === activeLesson?._id).length === 0 && (
+                                <div className="text-center text-slate-500 italic mt-6">No bookmarks for this lesson.</div>
+                            )}
                             {bookmarks.filter(b => b.lessonId === activeLesson?._id).map((b, i) => (
                                 <div key={i} className="text-sm border-l-2 border-secondary pl-3">
                                     <div
@@ -200,8 +230,8 @@ const StudentCourseDetail = () => {
                                 </div>
                             ))}
                         </div>
-                    </div>
-                )}
+                    )}
+                </div>
             </div>
         </div>
     );

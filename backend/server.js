@@ -36,8 +36,11 @@ const studentTestRoutes = require('./routes/student/studentTestRoutes');
 const studentDoubtRoutes = require('./routes/student/studentDoubtRoutes');
 const studentFlashcardRoutes = require('./routes/student/studentFlashcardRoutes');
 const studentStudyPlanRoutes = require('./routes/student/studentStudyPlanRoutes');
+const studentChatRoutes = require('./routes/student/studentChatRoutes');
+const studentProfileRoutes = require('./routes/student/studentProfileRoutes');
 
 const { errorHandler } = require('./middleware/errorMiddleware');
+
 
 // Mount Core Routes
 app.use('/api/auth', authRoutes);
@@ -61,10 +64,16 @@ app.use('/api/student/tests', studentTestRoutes);
 app.use('/api/student/doubts', studentDoubtRoutes);
 app.use('/api/student/flashcards', studentFlashcardRoutes);
 app.use('/api/student/study-plans', studentStudyPlanRoutes);
+app.use('/api/student/chat', studentChatRoutes);
+app.use('/api/student/profile', studentProfileRoutes);
 
 // Error Middleware
 app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, console.log(`Server running on port ${PORT}`));
+const server = require('http').createServer(app);
+const { initSocket } = require('./socket/chatSocket');
+initSocket(server, app);
+
+server.listen(PORT, () => console.log(`Server running on port ${PORT}`));

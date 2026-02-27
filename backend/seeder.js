@@ -14,6 +14,7 @@ const Flashcard = require('./models/Flashcard');
 const StudyPlan = require('./models/StudyPlan');
 const Doubt = require('./models/Doubt');
 const Streak = require('./models/Streak');
+const Message = require('./models/Message');
 // Note: We don't import Leaderboard because it's a view, but Streak exists
 
 // Import data
@@ -35,6 +36,7 @@ const importData = async () => {
         await StudyPlan.deleteMany();
         await Doubt.deleteMany();
         await Streak.deleteMany();
+        await Message.deleteMany();
 
         console.log('Data Destroyed!');
 
@@ -45,7 +47,9 @@ const importData = async () => {
         }
         const adminUser = createdUsers[0]._id;
         const instructorUser = createdUsers[1]._id;
-        const studentUser = createdUsers[2]._id;
+        const studentUser1 = createdUsers[2]._id;
+        const studentUser2 = createdUsers[3]._id;
+        const studentUser3 = createdUsers[4]._id;
 
         // Create a Sample Course
         const course = new Course({
@@ -55,7 +59,7 @@ const importData = async () => {
             category: 'Web Development',
             price: 49.99,
             isPublished: true,
-            studentsEnrolled: [studentUser]
+            studentsEnrolled: [studentUser1, studentUser2, studentUser3]
         });
         const createdCourse = await course.save();
 
@@ -92,6 +96,42 @@ const importData = async () => {
         createdChapter1.lessons.push(lesson1_1._id, lesson1_2._id);
         await createdChapter1.save();
 
+        // Update Student enrollments locally so they can access chats and details
+        const students = await User.find({ role: 'student' });
+        for (let student of students) {
+            student.enrolledCourses.push(createdCourse._id);
+            await student.save();
+        }
+
+        // Seed some Discussion Messages
+        await Message.create([
+            {
+                course: createdCourse._id,
+                sender: studentUser1,
+                text: "Hey everyone! Excited to start this course. Has anyone installed Node yet?",
+                type: 'text'
+            },
+            {
+                course: createdCourse._id,
+                sender: studentUser2,
+                text: "Yes! Installed v20 yesterday. What about Mongo?",
+                type: 'text'
+            },
+            {
+                course: createdCourse._id,
+                sender: studentUser3,
+                text: "How do we connect to MongoDB from Express? I keep getting connection timeouts.",
+                type: 'question'
+            },
+            {
+                course: createdCourse._id,
+                sender: instructorUser,
+                text: "Welcome students! We'll cover MongoDB connections with Mongoose in Chapter 2, don't worry.",
+                type: 'text',
+                isPinned: true
+            }
+        ]);
+
         console.log('Sample Data Imported Successfully!');
         process.exit();
     } catch (error) {
@@ -113,6 +153,7 @@ const destroyData = async () => {
         await StudyPlan.deleteMany();
         await Doubt.deleteMany();
         await Streak.deleteMany();
+        await Message.deleteMany();
 
         console.log('Data Destroyed!');
         process.exit();

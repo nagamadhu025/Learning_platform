@@ -22,6 +22,20 @@ const users = [
         role: 'student',
         isVerified: true,
     },
+    {
+        name: 'Mike Smith',
+        email: 'mike@learning.com',
+        password: 'password123',
+        role: 'student',
+        isVerified: true,
+    },
+    {
+        name: 'Sarah Connor',
+        email: 'sarah@learning.com',
+        password: 'password123',
+        role: 'student',
+        isVerified: true,
+    },
 ];
 
 module.exports = users;

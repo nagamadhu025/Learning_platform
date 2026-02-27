@@ -1,144 +1,261 @@
-import React, { useState } from 'react';
-import { useSelector } from 'react-redux';
-import { Settings, User, Mail, Phone, Target, Lock, Activity } from 'lucide-react';
-import toast from 'react-hot-toast';
+import React, { useState, useEffect } from 'react';
+import { useParams } from 'react-router-dom';
+import axiosInstance from '../../api/axiosInstance';
+import LeftColumn from '../../components/student/profile/LeftColumn';
+import ActivityHeatmap from '../../components/student/profile/ActivityHeatmap';
+import PerformanceTrend from '../../components/student/profile/PerformanceTrend';
+import SubjectAccuracyCard from '../../components/student/profile/SubjectAccuracyCard';
+import WeakTopicsBar from '../../components/student/profile/WeakTopicsBar';
+import TestHistoryTable from '../../components/student/profile/TestHistoryTable';
+import CourseHistoryCard from '../../components/student/profile/CourseHistoryCard';
+import ActivityFeed from '../../components/student/profile/ActivityFeed';
 
-const StudentProfile = () => {
-    const { user } = useSelector(state => state.auth);
 
-    const [profile, setProfile] = useState({
-        name: user?.name || '',
-        email: user?.email || '',
-        phone: '',
-        target: user?.target || 'NEET',
-        language: 'English'
-    });
 
-    const [passwords, setPasswords] = useState({
-        current: '', new: '', confirm: ''
-    });
 
-    const handleProfileUpdate = (e) => {
-        e.preventDefault();
-        toast.success('Profile updated successfully');
+const Profile = () => {
+    const { userId } = useParams();
+    const isOwnProfile = !userId;
+    const targetUserId = userId || 'me';
+
+    const [profileData, setProfileData] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
+    const [activeTab, setActiveTab] = useState('Overview');
+
+    const fetchProfile = async () => {
+        setLoading(true);
+        setError(null);
+        try {
+            const res = await axiosInstance.get(`/api/student/profile/${targetUserId}`);
+            setProfileData(res.data);
+        } catch (err) {
+            console.error("Failed to load profile", err);
+            setError(err.response?.data?.message || 'Failed to load profile data');
+        } finally {
+            setLoading(false);
+        }
     };
 
-    const handlePasswordUpdate = (e) => {
-        e.preventDefault();
-        if (passwords.new !== passwords.confirm) return toast.error("New passwords do not match");
-        toast.success('Password changed successfully');
-        setPasswords({ current: '', new: '', confirm: '' });
-    };
+    useEffect(() => {
+        fetchProfile();
+    }, [targetUserId]);
 
-    // Generate mock heatmap data (365 days)
-    const heatmapData = Array.from({ length: 365 }).map(() => Math.floor(Math.random() * 5));
+    const tabs = ['Overview', 'Tests', 'Courses', 'Doubts', 'Activity'];
 
-    const getColor = (val) => {
-        if (val === 0) return 'bg-surfaceAlt border border-white/5';
-        if (val === 1) return 'bg-primary/20';
-        if (val === 2) return 'bg-primary/40';
-        if (val === 3) return 'bg-primary/70';
-        return 'bg-primary';
-    };
+    if (loading) {
+        return (
+            <div className="min-h-screen bg-[#0f0f13] text-white p-4 md:p-8 flex justify-center items-center">
+                <div className="flex flex-col items-center">
+                    <div className="w-12 h-12 border-4 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin mb-4"></div>
+                    <p className="text-gray-400 animate-pulse">Loading amazing stats...</p>
+                </div>
+            </div>
+        );
+    }
+
+    if (error || !profileData) {
+        return (
+            <div className="min-h-screen bg-[#0f0f13] text-white p-8 flex justify-center items-center">
+                <div className="bg-red-500/10 border border-red-500/20 text-red-500 p-6 rounded-xl max-w-md text-center">
+                    <h2 className="text-xl font-bold mb-2">Error</h2>
+                    <p>{error || 'Profile not found'}</p>
+                </div>
+            </div>
+        );
+    }
 
     return (
-        <div className="max-w-4xl mx-auto space-y-8">
-            <h2 className="text-2xl font-bold flex items-center gap-2 mb-6">
-                <Settings className="text-textMuted" /> Account Settings
-            </h2>
+        <div className="min-h-screen bg-[#0f0f13] text-white pt-24 pb-12 px-4 md:px-8 font-sans transition-colors duration-500">
+            <div className="max-w-7xl mx-auto flex flex-col lg:flex-row gap-8">
 
-            <div className="glass-card p-6">
-                <h3 className="text-lg font-bold flex items-center gap-2 mb-4">
-                    <Activity className="text-success" /> Learning Activity Map
-                </h3>
-                <p className="text-textMuted text-sm mb-4">Your daily platform activity (lessons, tests, practice) over the last year.</p>
+                {/* Left Column - 30% on desktop */}
+                <div className="w-full lg:w-[32%] flex-shrink-0 animate-fade-in-up">
+                    <LeftColumn
+                        profileData={profileData}
+                        isOwnProfile={isOwnProfile}
+                        onProfileUpdate={fetchProfile}
+                    />
+                </div>
 
-                <div className="overflow-x-auto pb-4">
-                    <div className="flex flex-col gap-1 w-max">
-                        {/* Split 365 days into 7 rows (weeks) */}
-                        {Array.from({ length: 7 }).map((_, rowIndex) => (
-                            <div key={rowIndex} className="flex gap-1">
-                                {heatmapData.slice(rowIndex * 52, (rowIndex + 1) * 52).map((val, colIndex) => (
-                                    <div
-                                        key={colIndex}
-                                        className={`w-3 h-3 rounded-sm ${getColor(val)}`}
-                                        title={`${val} activities`}
-                                    ></div>
-                                ))}
-                            </div>
-                        ))}
+                {/* Right Column - 70% on desktop */}
+                <div className="w-full lg:w-[68%] flex flex-col animate-fade-in-up" style={{ animationDelay: '150ms' }}>
+
+                    {/* Tab Bar */}
+                    <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-2xl p-2 mb-6 overflow-x-auto custom-scrollbar">
+                        <div className="flex gap-2 min-w-max px-2">
+                            {tabs.map((tab) => (
+                                <button
+                                    key={tab}
+                                    onClick={() => setActiveTab(tab)}
+                                    className={`px-6 py-2.5 rounded-xl text-sm font-medium transition-all duration-300 relative ${activeTab === tab
+                                        ? 'text-white bg-indigo-500/20'
+                                        : 'text-gray-400 hover:text-white hover:bg-white/5'
+                                        }`}
+                                >
+                                    {tab}
+                                    {activeTab === tab && (
+                                        <div className="absolute inset-x-0 -bottom-2 h-0.5 bg-indigo-500 rounded-t-full shadow-[0_-2px_8px_rgba(99,102,241,0.8)]" />
+                                    )}
+                                </button>
+                            ))}
+                        </div>
                     </div>
-                    <div className="flex justify-end items-center gap-2 mt-2 text-xs text-textMuted">
-                        <span>Less</span>
-                        <div className="w-3 h-3 rounded-sm bg-surfaceAlt border border-white/5"></div>
-                        <div className="w-3 h-3 rounded-sm bg-primary/20"></div>
-                        <div className="w-3 h-3 rounded-sm bg-primary/40"></div>
-                        <div className="w-3 h-3 rounded-sm bg-primary/70"></div>
-                        <div className="w-3 h-3 rounded-sm bg-primary"></div>
-                        <span>More</span>
+
+                    {/* Tab Content Area */}
+                    <div className="flex-1 w-full space-y-6">
+
+                        {/* OVERVIEW TAB */}
+                        {activeTab === 'Overview' && (
+                            <div className="flex flex-col gap-6 animate-fade-in">
+                                <ActivityHeatmap heatmapData={profileData.heatmap} />
+
+                                <div className="flex justify-between items-center bg-white/5 border border-white/10 rounded-2xl p-4 px-6">
+                                    <div className="text-center">
+                                        <div className="text-2xl font-bold text-white">{profileData.streak.totalActiveDays}</div>
+                                        <div className="text-xs text-gray-500 uppercase tracking-wider">Total Active Days</div>
+                                    </div>
+                                    <div className="w-px h-10 bg-white/10"></div>
+                                    <div className="text-center">
+                                        <div className="text-2xl font-bold text-orange-400">{profileData.streak.longest}</div>
+                                        <div className="text-xs text-gray-500 uppercase tracking-wider">Longest Streak</div>
+                                    </div>
+                                </div>
+
+                                <PerformanceTrend data={profileData.tests.performanceTrend} />
+
+                                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                                    {profileData.tests.subjectAccuracy?.map((subj, idx) => (
+                                        <SubjectAccuracyCard key={idx} subjectData={subj} />
+                                    ))}
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    {/* Difficulty Breakdown inside Overview */}
+                                    <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-2xl p-6 flex flex-col gap-4">
+                                        <h3 className="text-white font-bold mb-2">Difficulty Breakdown</h3>
+                                        {['Easy', 'Medium', 'Hard'].map((diff) => {
+                                            const st = profileData.tests.difficultyBreakdown[diff];
+                                            let colors = diff === 'Easy' ? 'bg-emerald-500' : diff === 'Medium' ? 'bg-yellow-500' : 'bg-red-500';
+                                            let textColors = diff === 'Easy' ? 'text-emerald-400' : diff === 'Medium' ? 'text-yellow-400' : 'text-red-400';
+                                            return (
+                                                <div key={diff} className="flex justify-between items-center bg-white/5 p-3 rounded-xl border border-white/5 hover:bg-white/10 transition-colors">
+                                                    <div>
+                                                        <div className={`text-sm font-bold ${textColors}`}>{diff}</div>
+                                                        <div className="text-xs text-gray-500">{st.correct}/{st.attempted} correct</div>
+                                                    </div>
+                                                    <div className="text-lg font-bold text-white">{st.accuracy}%</div>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+
+                                    <WeakTopicsBar topics={profileData.tests.weakTopics} />
+                                </div>
+                            </div>
+                        )}
+
+                        {/* TESTS TAB */}
+                        {activeTab === 'Tests' && (
+                            <div className="animate-fade-in flex flex-col gap-6">
+                                {/* Summary Cards */}
+                                <div className="grid grid-cols-3 gap-4">
+                                    <div className="bg-white/5 border border-white/10 rounded-2xl p-5 text-center transition-transform hover:-translate-y-1">
+                                        <div className="text-3xl font-bold text-indigo-400 mb-1 animate-pulse">{profileData.tests.totalTests}</div>
+                                        <div className="text-xs text-gray-500 uppercase tracking-wider">Total Tests</div>
+                                    </div>
+                                    <div className="bg-white/5 border border-white/10 rounded-2xl p-5 text-center transition-transform hover:-translate-y-1">
+                                        <div className="text-3xl font-bold text-emerald-400 mb-1">{profileData.tests.averageScore}%</div>
+                                        <div className="text-xs text-gray-500 uppercase tracking-wider">Average Score</div>
+                                    </div>
+                                    <div className="bg-white/5 border border-white/10 rounded-2xl p-5 text-center transition-transform hover:-translate-y-1">
+                                        <div className="text-3xl font-bold text-yellow-400 mb-1">{profileData.tests.bestScore}%</div>
+                                        <div className="text-xs text-gray-500 uppercase tracking-wider">Best Score</div>
+                                    </div>
+                                </div>
+                                <TestHistoryTable userId={targetUserId} />
+                            </div>
+                        )}
+
+                        {/* COURSES TAB */}
+                        {activeTab === 'Courses' && (
+                            <div className="animate-fade-in flex flex-col gap-6">
+                                <div className="grid grid-cols-3 gap-4">
+                                    <div className="bg-white/5 border border-white/10 rounded-2xl p-5 text-center transition-transform hover:-translate-y-1">
+                                        <div className="text-3xl font-bold text-blue-400 mb-1">{profileData.courses.totalEnrolled}</div>
+                                        <div className="text-xs text-gray-500 uppercase tracking-wider">Courses Enrolled</div>
+                                    </div>
+                                    <div className="bg-white/5 border border-white/10 rounded-2xl p-5 text-center transition-transform hover:-translate-y-1">
+                                        <div className="text-3xl font-bold text-purple-400 mb-1">{profileData.courses.totalLessonsCompleted}</div>
+                                        <div className="text-xs text-gray-500 uppercase tracking-wider">Lessons Completed</div>
+                                    </div>
+                                    <div className="bg-white/5 border border-white/10 rounded-2xl p-5 text-center transition-transform hover:-translate-y-1">
+                                        <div className="text-3xl font-bold text-pink-400 mb-1">{Math.floor(profileData.courses.totalWatchTimeMinutes / 60)}h</div>
+                                        <div className="text-xs text-gray-500 uppercase tracking-wider">Watch Time</div>
+                                    </div>
+                                </div>
+                                <CourseHistoryCard userId={targetUserId} />
+                            </div>
+                        )}
+
+                        {/* DOUBTS TAB */}
+                        {activeTab === 'Doubts' && (
+                            <div className="animate-fade-in flex flex-col gap-6">
+                                <div className="grid grid-cols-3 gap-4 mb-2">
+                                    <div className="bg-white/5 border border-white/10 rounded-2xl p-5 text-center">
+                                        <div className="text-3xl font-bold text-white mb-1">{profileData.doubts.totalAsked}</div>
+                                        <div className="text-xs text-gray-500 uppercase tracking-wider">Doubts Asked</div>
+                                    </div>
+                                    <div className="bg-white/5 border border-white/10 rounded-2xl p-5 text-center">
+                                        <div className="text-3xl font-bold text-emerald-400 mb-1">{profileData.doubts.resolvedByAI}</div>
+                                        <div className="text-xs text-gray-500 uppercase tracking-wider">AI Resolved</div>
+                                    </div>
+                                    <div className="bg-white/5 border border-white/10 rounded-2xl p-5 text-center">
+                                        <div className="text-3xl font-bold text-indigo-400 mb-1">{profileData.doubts.answeredByInstructor}</div>
+                                        <div className="text-xs text-gray-500 uppercase tracking-wider">Instructor Replies</div>
+                                    </div>
+                                </div>
+
+                                <div className="bg-white/5 border border-white/10 rounded-2xl p-8 text-center text-gray-500">
+                                    <span className="block mb-2 text-2xl">🤔</span>
+                                    Detailed doubts history will appear here soon. Keep asking questions!
+                                </div>
+                            </div>
+                        )}
+
+                        {/* ACTIVITY TAB */}
+                        {activeTab === 'Activity' && (
+                            <div className="animate-fade-in">
+                                <ActivityFeed activities={profileData.activityFeed} />
+                            </div>
+                        )}
+
                     </div>
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div className="glass-card p-6">
-                    <h3 className="text-xl font-bold mb-6 border-b border-white/10 pb-4">Personal Details</h3>
-                    <form onSubmit={handleProfileUpdate} className="space-y-4">
-                        <div>
-                            <label className="block text-sm font-medium mb-1"><User size={14} className="inline mr-1" /> Full Name</label>
-                            <input type="text" required value={profile.name} onChange={e => setProfile({ ...profile, name: e.target.value })} className="w-full bg-surfaceAlt border border-white/10 rounded-lg px-4 py-2" />
-                        </div>
-                        <div>
-                            <label className="block text-sm font-medium mb-1"><Mail size={14} className="inline mr-1" /> Email Address</label>
-                            <input type="email" required value={profile.email} onChange={e => setProfile({ ...profile, email: e.target.value })} className="w-full bg-surfaceAlt border border-white/10 rounded-lg px-4 py-2 opacity-70 cursor-not-allowed" disabled />
-                        </div>
-                        <div>
-                            <label className="block text-sm font-medium mb-1"><Phone size={14} className="inline mr-1" /> Phone Number</label>
-                            <input type="tel" value={profile.phone} onChange={e => setProfile({ ...profile, phone: e.target.value })} className="w-full bg-surfaceAlt border border-white/10 rounded-lg px-4 py-2" />
-                        </div>
-                        <div className="grid grid-cols-2 gap-4">
-                            <div>
-                                <label className="block text-sm font-medium mb-1"><Target size={14} className="inline mr-1" /> Target Exam</label>
-                                <select value={profile.target} onChange={e => setProfile({ ...profile, target: e.target.value })} className="w-full bg-surfaceAlt border border-white/10 rounded-lg px-4 py-2">
-                                    <option value="NEET">NEET</option>
-                                    <option value="JEE_MAINS">JEE Mains</option>
-                                    <option value="JEE_ADVANCED">JEE Advanced</option>
-                                    <option value="FOUNDATION">Foundation</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium mb-1">Language</label>
-                                <select value={profile.language} onChange={e => setProfile({ ...profile, language: e.target.value })} className="w-full bg-surfaceAlt border border-white/10 rounded-lg px-4 py-2">
-                                    <option value="English">English</option>
-                                    <option value="Hindi">Hindi</option>
-                                </select>
-                            </div>
-                        </div>
-                        <button type="submit" className="w-full btn-gradient py-2 rounded-lg font-bold mt-4">Save Profile</button>
-                    </form>
-                </div>
-
-                <div className="glass-card p-6 h-max">
-                    <h3 className="text-xl font-bold mb-6 border-b border-white/10 pb-4">Change Password</h3>
-                    <form onSubmit={handlePasswordUpdate} className="space-y-4">
-                        <div>
-                            <label className="block text-sm font-medium mb-1"><Lock size={14} className="inline mr-1" /> Current Password</label>
-                            <input type="password" required value={passwords.current} onChange={e => setPasswords({ ...passwords, current: e.target.value })} className="w-full bg-surfaceAlt border border-white/10 rounded-lg px-4 py-2" />
-                        </div>
-                        <div>
-                            <label className="block text-sm font-medium mb-1">New Password</label>
-                            <input type="password" required minLength={6} value={passwords.new} onChange={e => setPasswords({ ...passwords, new: e.target.value })} className="w-full bg-surfaceAlt border border-white/10 rounded-lg px-4 py-2" />
-                        </div>
-                        <div>
-                            <label className="block text-sm font-medium mb-1">Confirm New Password</label>
-                            <input type="password" required minLength={6} value={passwords.confirm} onChange={e => setPasswords({ ...passwords, confirm: e.target.value })} className="w-full bg-surfaceAlt border border-white/10 rounded-lg px-4 py-2" />
-                        </div>
-                        <button type="submit" className="w-full bg-surface hover:bg-white/10 border border-white/20 py-2 rounded-lg font-bold mt-4 transition">Update Password</button>
-                    </form>
-                </div>
-            </div>
+            <style jsx global>{`
+                @keyframes fade-in {
+                    from { opacity: 0; }
+                    to { opacity: 1; }
+                }
+                @keyframes fade-in-up {
+                    from { opacity: 0; transform: translateY(20px); }
+                    to { opacity: 1; transform: translateY(0); }
+                }
+                .animate-fade-in { animation: fade-in 0.4s ease-out forwards; }
+                .animate-fade-in-up { opacity: 0; animation: fade-in-up 0.6s ease-out forwards; }
+                .animate-slide-in-right { animation: slide-in-right 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+                @keyframes slide-in-right {
+                    from { transform: translateX(100%); }
+                    to { transform: translateX(0); }
+                }
+                .custom-scrollbar::-webkit-scrollbar { height: 6px; }
+                .custom-scrollbar::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); border-radius: 4px; }
+                .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+            `}</style>
         </div>
     );
 };
 
-export default StudentProfile;
+export default Profile;

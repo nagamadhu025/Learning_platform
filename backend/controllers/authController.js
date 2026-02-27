@@ -55,6 +55,7 @@ const authUser = async (req, res, next) => {
                 name: user.name,
                 email: user.email,
                 role: user.role,
+                enrolledCourses: user.enrolledCourses,
                 token: generateToken(user._id),
             });
         } else {

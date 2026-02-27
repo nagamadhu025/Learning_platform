@@ -20,8 +20,11 @@ const StudentCourses = () => {
             setCourses(data.courses || []);
         } catch (error) {
             setCourses([
-                { _id: '1', title: 'NEET Physics Crash Course', instructorName: 'Dr. HC Verma', subject: 'Physics', category: 'NEET', enrolledCount: 1540, isEnrolled: false, thumbnailUrl: 'https://via.placeholder.com/300x160' },
-                { _id: '2', title: 'JEE Advanced Maths Mastery', instructorName: 'RD Sharma', subject: 'Maths', category: 'JEE_ADVANCED', enrolledCount: 300, isEnrolled: true, thumbnailUrl: 'https://via.placeholder.com/300x160' }
+                { _id: '654a9c8f2b3e8c14d9baba23', title: 'NEET Physics Crash Course', instructorName: 'Dr. HC Verma', subject: 'Physics', category: 'NEET', enrolledCount: 1540, isEnrolled: true, thumbnailUrl: 'https://via.placeholder.com/300x160' },
+                { _id: '654a9c8f2b3e8c14d9baba24', title: 'JEE Advanced Maths Mastery', instructorName: 'RD Sharma', subject: 'Maths', category: 'JEE_ADVANCED', enrolledCount: 300, isEnrolled: false, thumbnailUrl: 'https://via.placeholder.com/300x160' },
+                { _id: '654a9c8f2b3e8c14d9baba25', title: 'Organic Chemistry 101', instructorName: 'MS Chouhan', subject: 'Chemistry', category: 'JEE_MAINS', enrolledCount: 890, isEnrolled: true, thumbnailUrl: 'https://via.placeholder.com/300x160' },
+                { _id: '654a9c8f2b3e8c14d9baba26', title: 'Biology: Human Physiology', instructorName: 'Dr. Ali', subject: 'Biology', category: 'NEET', enrolledCount: 2100, isEnrolled: true, thumbnailUrl: 'https://via.placeholder.com/300x160' },
+                { _id: '654a9c8f2b3e8c14d9baba27', title: 'Physical Chemistry Pro', instructorName: 'N Awasthi', subject: 'Chemistry', category: 'NEET', enrolledCount: 650, isEnrolled: false, thumbnailUrl: 'https://via.placeholder.com/300x160' }
             ]);
         } finally {
             setLoading(false);
